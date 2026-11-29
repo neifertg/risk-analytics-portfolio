@@ -54,6 +54,9 @@ jobs:
       # The backoff math is the part that failed CI without needing a live
       # Voyage call. Run it here so pull requests check it too.
       - run: node --test scripts/embed-backoff.test.mjs
+      # No API call: locks the monthly usage-cap signal so a generic 429
+      # or a bad request cannot take the live-eval skip path.
+      - run: node --test scripts/anthropic-error.test.mjs
 
   audit-rag-assistant-eval:
     runs-on: ubuntu-latest
@@ -83,4 +86,21 @@ jobs:
       - run: npm ci
       # index/lancedb/ is committed (see README), so eval can run
       # straight against it without an npm run ingest step here.
-      - run: npm run eval
+      # Exit 78 (SPEND_CAP_EXIT_CODE) and skipped=true mean Anthropic's
+      # monthly usage cap refused a call after every question already
+      # answered had passed. The script prints a ::warning:: with the
+      # completed/passed counts; this step then succeeds so the job stays
+      # green. Any other non-zero exit — wrong answer, assertion, auth,
+      # bad request, ordinary rate limit — still fails the run.
+      - name: Run live eval
+        run: |
+          set +e
+          npm run eval
+          code=$?
+          if [ "$code" -eq 78 ]; then
+            exit 0
+          fi
+          if [ -n "${GITHUB_OUTPUT:-}" ] && grep -qx 'skipped=true' "$GITHUB_OUTPUT"; then
+            exit 0
+          fi
+          exit "$code"

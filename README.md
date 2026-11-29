@@ -1,6 +1,6 @@
-# Risk, controls, and analytics
+# Risk & audit analytics tools
 
-**More than eight years turning messy data into insights and efficiencies.**
+**By a data scientist with more than eight years of statistics, machine learning, and automation in risk and audit.**
 
 Working audit-analytics tools and source-citing assistants, with live demos and write-ups that state their limits. This is the tools hub linked from [my personal site](https://neifertg.github.io/).
 
